@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Chat - FastAPI Frontend</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: inherit;
+        }
+
+        .mysql-config {
+            display: none;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .mysql-config.show {
+            display: block;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-container {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .result-container.show {
+            display: block;
+        }
+
+        .result-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-box.error {
+            border-left-color: #e74c3c;
+            background: #fee;
+        }
+
+        .result-box.success {
+            border-left-color: #2ecc71;
+            background: #efe;
+        }
+
+        .result-label {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .result-content {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Courier New', monospace;
+        }
+
+        .loader {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loader.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .example-queries {
+            background: #f0f8ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .example-queries h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .example-queries ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .example-queries li {
+            padding: 5px 0;
+            color: #555;
+        }
+
+        .example-queries li:before {
+            content: "💡 ";
+            margin-right: 5px;
+        }
+
+        /* Chat History Styles */
+        .chat-history {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .chat-history h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .clear-history-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background 0.3s;
+        }
+
+        .clear-history-btn:hover {
+            background: #c0392b;
+        }
+
+        .chat-message {
+            margin-bottom: 15px;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .chat-message.user {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+        }
+
+        .chat-message.assistant {
+            background: #f1f8e9;
+            border-left: 4px solid #8bc34a;
+        }
+
+        .message-role {
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        .user .message-role {
+            color: #1976D2;
+        }
+
+        .assistant .message-role {
+            color: #689F38;
+        }
+
+        .message-content {
+            color: #333;
+            line-height: 1.5;
+        }
+
+        .no-history {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 SQL Chat</h1>
+            <p>Chat with your database using natural language</p>
+        </div>
+
+        <div class="content">
+            <!-- Chat History Section -->
+            <div class="chat-history" id="chatHistory">
+                <h3>
+                    📜 Chat History
+                    <button class="clear-history-btn" id="clearHistoryBtn">Clear History</button>
+                </h3>
+                <div id="historyMessages" class="no-history">
+                    No conversation yet. Start by asking a question!
+                </div>
+            </div>
+
+            <div class="example-queries">
+                <h3>Example Questions:</h3>
+                <ul>
+                    <li>How many students are in the Data Science class?</li>
+                    <li>What are the marks of the student named John?</li>
+                    <li>Show me all students with marks greater than 80</li>
+                    <li>Tell me about the STUDENT table</li>
+                </ul>
+            </div>
+
+            <form id="chatForm">
+                <div class="form-group">
+                    <label for="userQuery">Your Question:</label>
+                    <textarea id="userQuery" name="user_query" placeholder="Ask a question about your database..." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="apiKey">Groq API Key:</label>
+                    <input type="password" id="apiKey" name="api_key" placeholder="Enter your Groq API key" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="dbType">Database Type:</label>
+                    <select id="dbType" name="db_type" required>
+                        <option value="sqlite">SQLite (student.db)</option>
+                        <option value="mysql">MySQL</option>
+                    </select>
+                </div>
+
+                <div id="mysqlConfig" class="mysql-config">
+                    <h3 style="margin-bottom: 15px; color: #667eea;">MySQL Configuration</h3>
+                    <div class="form-group">
+                        <label for="mysqlHost">Host:</label>
+                        <input type="text" id="mysqlHost" placeholder="localhost">
+                    </div>
+                    <div class="form-group">
+                        <label for="mysqlUser">User:</label>
+                        <input type="text" id="mysqlUser" placeholder="root">
+                    </div>
+                    <div class="form-group">
+                        <label for="mysqlPassword">Password:</label>
+                        <input type="password" id="mysqlPassword" placeholder="Enter MySQL password">
+                    </div>
+                    <div class="form-group">
+                        <label for="mysqlDatabase">Database:</label>
+                        <input type="text" id="mysqlDatabase" placeholder="Enter database name">
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn">Ask Question</button>
+            </form>
+
+            <div class="loader" id="loader">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px; color: #667eea;">Processing your query...</p>
+            </div>
+
+            <div class="result-container" id="resultContainer">
+                <div class="result-box" id="resultBox">
+                    <div class="result-label">Result:</div>
+                    <div class="result-content" id="resultContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('chatForm');
+        const dbTypeSelect = document.getElementById('dbType');
+        const mysqlConfig = document.getElementById('mysqlConfig');
+        const loader = document.getElementById('loader');
+        const resultContainer = document.getElementById('resultContainer');
+        const resultBox = document.getElementById('resultBox');
+        const resultContent = document.getElementById('resultContent');
+        const submitBtn = document.getElementById('submitBtn');
+        const historyMessages = document.getElementById('historyMessages');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+        // Session management
+        let sessionId = localStorage.getItem('sessionId');
+
+        // Load chat history on page load
+        if (sessionId) {
+            loadChatHistory(sessionId);
+        }
+
+        // Function to load chat history
+        async function loadChatHistory(sessionId) {
+            try {
+                const response = await fetch(`http://localhost:8000/history/${sessionId}`);
+                const data = await response.json();
+
+                if (data.messages && data.messages.length > 0) {
+                    displayHistory(data.messages);
+                } else {
+                    historyMessages.innerHTML = '<div class="no-history">No conversation yet. Start by asking a question!</div>';
+                }
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+
+        // Function to display chat history
+        function displayHistory(messages) {
+            historyMessages.innerHTML = '';
+            messages.forEach(msg => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `chat-message ${msg.role}`;
+                
+                const roleDiv = document.createElement('div');
+                roleDiv.className = 'message-role';
+                roleDiv.textContent = msg.role === 'user' ? '👤 You' : '🤖 Assistant';
+                
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                contentDiv.textContent = msg.content;
+                
+                messageDiv.appendChild(roleDiv);
+                messageDiv.appendChild(contentDiv);
+                historyMessages.appendChild(messageDiv);
+            });
+        }
+
+        // Clear history button
+        clearHistoryBtn.addEventListener('click', async function() {
+            if (!sessionId) {
+                alert('No active session to clear');
+                return;
+            }
+
+            if (confirm('Are you sure you want to clear the chat history?')) {
+                try {
+                    await fetch(`http://localhost:8000/history/${sessionId}`, {
+                        method: 'DELETE'
+                    });
+                    
+                    // Clear localStorage and reset UI
+                    localStorage.removeItem('sessionId');
+                    sessionId = null;
+                    historyMessages.innerHTML = '<div class="no-history">No conversation yet. Start by asking a question!</div>';
+                    
+                    alert('Chat history cleared successfully!');
+                } catch (error) {
+                    alert('Error clearing history: ' + error.message);
+                }
+            }
+        });
+
+        // Toggle MySQL config fields based on database type
+        dbTypeSelect.addEventListener('change', function() {
+            if (this.value === 'mysql') {
+                mysqlConfig.classList.add('show');
+            } else {
+                mysqlConfig.classList.remove('show');
+            }
+        });
+
+        // Handle form submission
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            // Get form values
+            const userQuery = document.getElementById('userQuery').value;
+            const apiKey = document.getElementById('apiKey').value;
+            const dbType = document.getElementById('dbType').value;
+
+            // Prepare request body
+            const requestBody = {
+                user_query: userQuery,
+                api_key: apiKey,
+                db_type: dbType,
+                mysql_config: null,
+                session_id: sessionId
+            };
+
+            // If MySQL is selected, get MySQL config
+            if (dbType === 'mysql') {
+                const host = document.getElementById('mysqlHost').value;
+                const user = document.getElementById('mysqlUser').value;
+                const password = document.getElementById('mysqlPassword').value;
+                const database = document.getElementById('mysqlDatabase').value;
+
+                if (!host || !user || !password || !database) {
+                    alert('Please fill in all MySQL configuration fields');
+                    return;
+                }
+
+                requestBody.mysql_config = {
+                    host: host,
+                    user: user,
+                    password: password,
+                    database: database
+                };
+            }
+
+            // Show loader, hide result
+            loader.classList.add('show');
+            resultContainer.classList.remove('show');
+            submitBtn.disabled = true;
+
+            try {
+                // Make API call
+                const response = await fetch('http://localhost:8000/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                const data = await response.json();
+
+                // Save session ID
+                if (data.session_id) {
+                    sessionId = data.session_id;
+                    localStorage.setItem('sessionId', sessionId);
+                }
+
+                // Hide loader
+                loader.classList.remove('show');
+                submitBtn.disabled = false;
+
+                // Show result
+                resultContainer.classList.add('show');
+
+                if (data.success) {
+                    resultBox.classList.remove('error');
+                    resultBox.classList.add('success');
+                    resultContent.textContent = data.result || 'No result returned';
+                    
+                    // Reload chat history
+                    loadChatHistory(sessionId);
+                    
+                    // Clear the query input
+                    document.getElementById('userQuery').value = '';
+                } else {
+                    resultBox.classList.remove('success');
+                    resultBox.classList.add('error');
+                    resultContent.textContent = 'Error: ' + (data.error || 'Unknown error');
+                }
+
+            } catch (error) {
+                // Hide loader
+                loader.classList.remove('show');
+                submitBtn.disabled = false;
+
+                // Show error
+                resultContainer.classList.add('show');
+                resultBox.classList.remove('success');
+                resultBox.classList.add('error');
+                resultContent.textContent = 'Connection Error: ' + error.message + '\n\nMake sure your FastAPI server is running on http://localhost:8000';
+            }
+        });
+    </script>
+</body>
+</html>
